@@ -34,6 +34,50 @@ RSpec.describe TasksHelper, type: :helper do
     end
   end
 
+  describe "#task_row_urls" do
+    def parts(url)
+      uri = URI.parse(url)
+      [ uri.path, Rack::Utils.parse_nested_query(uri.query) ]
+    end
+
+    def expect_same(urls, task, back)
+      due = { due_date: task.due_date.to_s, due_time: task.due_time.to_s }
+      expected = {
+        complete: helper.complete_task_path(task),
+        skip: helper.skip_task_path(task),
+        destroy: helper.task_path(task),
+        notes: helper.complete_with_notes_task_path(task, return_to: back),
+        edit: helper.edit_task_path(task, return_to: back),
+        in_progress: helper.task_path(task, task: { in_progress: !task.in_progress? }, return_to: back),
+        tomorrow: helper.task_path(task, task: due, reschedule_to: "tomorrow", return_to: back),
+        next_week: helper.task_path(task, task: due, reschedule_to: "next week", return_to: back)
+      }
+      expect(urls.keys).to match_array(expected.keys)
+      expected.each { |key, url| expect(parts(urls[key])).to eq(parts(url)), key.to_s }
+    end
+
+    it "matches the route helpers for a timed task" do
+      task = Task.create!(title: "t", due_date: "2026-08-17", due_time: "14:30", in_progress: true)
+      expect_same(helper.task_row_urls(task, "/tasks/today"), task, "/tasks/today")
+    end
+
+    it "matches the route helpers for an undated task, across rows on one page" do
+      first = Task.create!(title: "a")
+      second = Task.create!(title: "b")
+      helper.task_row_urls(first, "/projects/3/tasks")
+      expect_same(helper.task_row_urls(second, "/projects/3/tasks"), second, "/projects/3/tasks")
+    end
+
+    it "keeps the sub-path prefix" do
+      # Route helpers read the mount prefix from url_options[:script_name].
+      allow(helper).to receive(:url_options).and_return(helper.url_options.merge(script_name: "/todo"))
+      task = Task.create!(title: "t", due_date: "2026-08-17")
+      urls = helper.task_row_urls(task, "/todo/tasks")
+      expect(urls[:complete]).to eq("/todo/tasks/#{task.id}/complete")
+      expect_same(urls, task, "/todo/tasks")
+    end
+  end
+
   describe "#format_time" do
     it "omits the year when the time is in the current year" do
       travel_to(Time.zone.local(2030, 1, 1)) do

@@ -10,6 +10,38 @@ module TasksHelper
   # shortcut: a URL that really ends in ")" loses it; balance parens if that bites.
   URL_SPLIT = %r{\b(https?://[^\s<>"]*[^\s<>".,;:!?)\]'])}i
 
+  ROW_ID = "__row_id__".freeze
+
+  # Every URL one task row needs. Speed: route generation was a quarter of
+  # list render time, so each URL shape is generated once per page (route
+  # helpers, placeholder id) and each row substitutes its id. The id sits in
+  # the path, before return_to, so the first match is always the id.
+  def task_row_urls(task, back)
+    t = (@task_row_url_templates ||= {})[back] ||= {
+      complete: complete_task_path(ROW_ID),
+      skip: skip_task_path(ROW_ID),
+      destroy: task_path(ROW_ID),
+      notes: complete_with_notes_task_path(ROW_ID, return_to: back),
+      edit: edit_task_path(ROW_ID, return_to: back),
+      start: task_path(ROW_ID, task: { in_progress: true }, return_to: back),
+      stop: task_path(ROW_ID, task: { in_progress: false }, return_to: back),
+      tomorrow: task_path(ROW_ID, reschedule_to: "tomorrow", return_to: back),
+      next_week: task_path(ROW_ID, reschedule_to: "next week", return_to: back)
+    }
+    id = task.to_param
+    due = { task: { due_date: task.due_date.to_s, due_time: task.due_time.to_s } }.to_query
+    {
+      complete: t[:complete].sub(ROW_ID, id),
+      skip: t[:skip].sub(ROW_ID, id),
+      destroy: t[:destroy].sub(ROW_ID, id),
+      notes: t[:notes].sub(ROW_ID, id),
+      edit: t[:edit].sub(ROW_ID, id),
+      in_progress: t[task.in_progress? ? :stop : :start].sub(ROW_ID, id),
+      tomorrow: "#{t[:tomorrow].sub(ROW_ID, id)}&#{due}",
+      next_week: "#{t[:next_week].sub(ROW_ID, id)}&#{due}"
+    }
+  end
+
   def format_time(time)
     return unless time
     "#{time.strftime("%b %-d#{year_suffix(time)}")}, #{time_of_day(time)}"
