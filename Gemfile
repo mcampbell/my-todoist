@@ -42,6 +42,9 @@ end
 group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
+
+  # Sampling profiler: StackProf.run(mode: :wall) { ... }, then `stackprof <dump>`.
+  gem "stackprof", require: false
 end
 
 group :development, :test do
