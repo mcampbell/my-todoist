@@ -111,6 +111,19 @@ RSpec.describe "Tasks", type: :request do
       expect(page).to have_css(%(button[aria-label="Clear in progress on busy"][aria-pressed="true"]), text: "P")
     end
 
+    # Speed: a form per button cost one CSRF HMAC each (5 per row). Rows now
+    # point their buttons at shared page-level forms via form/formaction.
+    it "renders task rows without a form per button" do
+      task = Task.create!(title: "shared", recurrence: "every day")
+      get tasks_path
+      page = Capybara.string(response.body)
+      expect(page).to have_no_css("tr form")
+      expect(page).to have_css(%(button[aria-label="Complete shared"][form="task-row-patch"][formaction="#{complete_task_path(task)}"]))
+      expect(page).to have_css(%(button[aria-label="Delete shared"][form="task-row-delete"][formaction="#{task_path(task)}"]))
+      expect(page).to have_css(%(form#task-row-patch[method="post"] input[name="_method"][value="patch"]), visible: :all)
+      expect(page).to have_css(%(form#task-row-delete[method="post"] input[name="_method"][value="delete"]), visible: :all)
+    end
+
     it "shows a schedule-tomorrow button on every task" do
       Task.create!(title: "buy milk")
       get tasks_path

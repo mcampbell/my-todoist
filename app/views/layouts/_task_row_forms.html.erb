@@ -1,0 +1,5 @@
+<%# Shared targets for the task-row buttons (tasks/_task): each button
+    sets form= and formaction=. The global CSRF token is valid for any
+    action, and csrf_meta_tags already puts it on every page. %>
+<form id="task-row-patch" method="post" hidden><input type="hidden" name="_method" value="patch"><input type="hidden" name="authenticity_token" value="<%= form_authenticity_token %>"></form>
+<form id="task-row-delete" method="post" hidden><input type="hidden" name="_method" value="delete"><input type="hidden" name="authenticity_token" value="<%= form_authenticity_token %>"></form>
