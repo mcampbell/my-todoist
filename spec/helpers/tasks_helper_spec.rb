@@ -8,6 +8,13 @@ RSpec.describe TasksHelper, type: :helper do
       travel_to(now) { helper.overdue_class(Task.new(title: "t", due_at: due_at, all_day: all_day)) }
     end
 
+    # now is in 2030, so without the clock the task would not be overdue yet.
+    it "reads the time from a given row clock" do
+      task = Task.new(title: "t", due_at: 2.weeks.until(now))
+      expect(helper.overdue_class(task)).to be_nil
+      expect(helper.overdue_class(task, helper.row_clock(now))).to eq("has-background-danger-85")
+    end
+
     it "returns nil for a task that is not overdue" do
       expect(class_for(1.hour.since(now))).to be_nil
       expect(class_for(nil)).to be_nil

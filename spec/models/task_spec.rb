@@ -361,6 +361,13 @@ RSpec.describe Task, type: :model do
 
         expect(all_day_today.overdue?).to eq(false)
       end
+
+      it "reads the time from a given now" do
+        task = Task.new(title: "later", due_at: 1.day.from_now, all_day: false)
+
+        expect(task.overdue?).to eq(false)
+        expect(task.overdue?(2.days.from_now)).to eq(true)
+      end
     end
 
     describe ".due_between" do

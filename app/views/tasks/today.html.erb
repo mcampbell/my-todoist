@@ -3,6 +3,6 @@
   <p class="has-text-grey">Nothing due today.</p>
 <% else %>
   <table class="table is-fullwidth is-hoverable is-vcentered">
-    <tbody><%= render @tasks %></tbody>
+    <tbody><%= render_task_rows(@tasks) %></tbody>
   </table>
 <% end %>

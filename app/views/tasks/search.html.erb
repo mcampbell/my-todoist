@@ -26,7 +26,7 @@
   <% else %>
     <table class="table is-fullwidth is-hoverable is-vcentered">
       <tbody>
-        <%= render @tasks %>
+        <%= render_task_rows(@tasks) %>
         <%= render partial: "completed_result", collection: @completed_occurrences, as: :occurrence %>
       </tbody>
     </table>

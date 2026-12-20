@@ -10,6 +10,43 @@ module TasksHelper
   # shortcut: a URL that really ends in ")" loses it; balance parens if that bites.
   URL_SPLIT = %r{\b(https?://[^\s<>"]*[^\s<>".,;:!?)\]'])}i
 
+  # Task rows, fragment-cached (one read_multi per page). The rows hold no
+  # CSRF token (see layouts/_task_row_forms), so they can be shared across
+  # requests. The key must hold every row input: the records, the page the
+  # row's return_to points at, and the clock-based parts (overdue shade, and
+  # the year that due tags hide). A new input in _task needs a key part here.
+  def render_task_rows(tasks)
+    clock = row_clock
+    render partial: "tasks/task", collection: tasks, cached: ->(task) { task_row_cache_key(task, clock) }
+  end
+
+  def task_row_cache_key(task, clock = row_clock)
+    [
+      row_version(task),
+      row_version(task.project),
+      task.labels.map { |label| row_version(label) },
+      request.script_name,
+      request.path,
+      overdue_class(task, clock),
+      clock.now.year
+    ]
+  end
+
+  # The clock-based inputs of a row, computed once per page. Speed: per row,
+  # Time.current and 1.week.ago cost a fifth of the page.
+  RowClock = Struct.new(:now, :week_ago, :month_ago)
+
+  def row_clock(now = Time.current)
+    RowClock.new(now, 1.week.ago(now), 1.month.ago(now))
+  end
+
+  # id + the raw updated_at column string (microseconds, as SQLite stores
+  # it). Speed: cache_key_with_version checks the connection pool on each
+  # call, which cost as much as the row render it saved.
+  def row_version(record)
+    record && "#{record.id}@#{record.updated_at_before_type_cast}"
+  end
+
   ROW_ID = "__row_id__".freeze
 
   # Every URL one task row needs. Speed: route generation was a quarter of
@@ -82,10 +119,10 @@ module TasksHelper
   end
 
   # Overdue rows redden with age so the oldest stand out. Nil when not overdue.
-  def overdue_class(task)
-    return unless task.overdue?
-    if task.due_at > 1.week.ago then "has-background-danger-light"
-    elsif task.due_at > 1.month.ago then "has-background-danger-85"
+  def overdue_class(task, clock = row_clock)
+    return unless task.overdue?(clock.now)
+    if task.due_at > clock.week_ago then "has-background-danger-light"
+    elsif task.due_at > clock.month_ago then "has-background-danger-85"
     else "has-background-danger-80"
     end
   end

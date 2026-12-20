@@ -24,10 +24,11 @@ class Task < ApplicationRecord
           false, Time.current, true, Time.current.beginning_of_day)
   }
 
-  def overdue?
+  # now: list views pass one time for the whole page (TasksHelper#row_clock).
+  def overdue?(now = Time.current)
     return false if due_at.blank?
 
-    due_at < (all_day? ? Time.current.beginning_of_day : Time.current)
+    due_at < (all_day? ? now.beginning_of_day : now)
   end
 
   def recurrence=(value)
